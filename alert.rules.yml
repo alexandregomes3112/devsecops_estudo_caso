@@ -1,0 +1,11 @@
+groups:
+  - name: security_alerts
+    rules:
+      - alert: PossibleBruteForce
+        expr: increase(auth_login_failure_total[1m]) > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Possível ataque de força bruta detectado"
+          description: "Mais de 5 falhas de login em 1 minuto."

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Login</h2>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {{ form.username(placeholder="Usuário") }}
+    {{ form.password(placeholder="Senha") }}
+    {{ form.submit() }}
+  </form>
+  <p>Não tem conta? <a href="{{ url_for('auth.register') }}">Registre-se</a></p>
+</div>
+{% endblock %}

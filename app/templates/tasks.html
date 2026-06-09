@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Minhas Tarefas{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Nova tarefa</h2>
+  <form method="post" action="{{ url_for('main.create_task') }}">
+    {{ form.hidden_tag() }}
+    {{ form.title(placeholder="Título") }}
+    {{ form.description(placeholder="Descrição") }}
+    {{ form.submit() }}
+  </form>
+</div>
+
+<div class="card">
+  <form method="get" action="{{ url_for('main.tasks') }}">
+    <input type="text" name="q" value="{{ q }}" placeholder="Pesquisar por palavra-chave...">
+    <button type="submit">Buscar</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Tarefas</h2>
+  {% for t in tasks %}
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:.4rem 0;">
+      <span class="{{ 'done' if t.done }}"><strong>{{ t.title }}</strong> — {{ t.description }}</span>
+      <span>
+        <form method="post" action="{{ url_for('main.toggle_task', task_id=t.id) }}" style="display:inline;">
+          {{ form.hidden_tag() }}
+          <button type="submit">{{ '↺' if t.done else '✓' }}</button>
+        </form>
+        <form method="post" action="{{ url_for('main.delete_task', task_id=t.id) }}" style="display:inline;">
+          {{ form.hidden_tag() }}
+          <button type="submit" class="danger">🗑</button>
+        </form>
+      </span>
+    </div>
+  {% else %}
+    <p>Nenhuma tarefa encontrada.</p>
+  {% endfor %}
+</div>
+{% endblock %}

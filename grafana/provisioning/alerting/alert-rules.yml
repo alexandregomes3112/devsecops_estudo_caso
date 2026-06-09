@@ -1,0 +1,69 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: bruteforce-group
+    folder: Security Alerts
+    interval: 1m
+    rules:
+      - uid: bruteforce_login_rule
+        title: Brute Force - Falhas de Login (task-manager)
+        condition: C
+        for: 1m
+        annotations:
+          summary: Possível ataque de força bruta detectado
+          description: >
+            Mais de 5 falhas de login (AUTH_LOGIN_FAILURE) em 5 minutos
+            no container task-manager. Verifique imediatamente.
+        labels:
+          severity: critical
+          team: security
+        isPaused: false
+        data:
+          # Query A — busca os logs no Loki via LogQL
+          - refId: A
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: loki_uid
+            model:
+              datasource:
+                type: loki
+                uid: loki_uid
+              expr: sum(count_over_time({container="task-manager"} |= "AUTH_LOGIN_FAILURE" [5m]))
+              queryType: instant
+              refId: A
+
+          # Expressão B — reduz a série ao último valor
+          - refId: B
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              datasource:
+                type: __expr__
+                uid: __expr__
+              reducer: last
+              expression: A
+              refId: B
+
+          # Expressão C — condição: valor acima de 5
+          - refId: C
+            relativeTimeRange:
+              from: 300
+              to: 0
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              datasource:
+                type: __expr__
+                uid: __expr__
+              expression: B
+              conditions:
+                - evaluator:
+                    type: gt
+                    params:
+                      - 5
+              refId: C

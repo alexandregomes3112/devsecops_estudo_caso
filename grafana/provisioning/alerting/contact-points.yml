@@ -1,0 +1,28 @@
+apiVersion: 1
+
+# --- Canal de notificação ---
+contactPoints:
+  - orgId: 1
+    name: webhook-security
+    receivers:
+      - uid: webhook_security_uid
+        type: webhook
+        settings:
+          # Troque pela sua URL do https://webhook.site para testar
+          url: https://webhook.site/eca77aac-1cbc-4e1b-a482-82ab25583438
+          httpMethod: POST
+        disableResolveMessage: false
+
+---
+# --- Política de roteamento (envia tudo para o webhook) ---
+apiVersion: 1
+
+policies:
+  - orgId: 1
+    receiver: webhook-security
+    group_by:
+      - grafana_folder
+      - alertname
+    group_wait: 10s
+    group_interval: 1m
+    repeat_interval: 4h

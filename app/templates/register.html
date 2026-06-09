@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Registro{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Criar conta</h2>
+  <form method="post">
+    {{ form.hidden_tag() }}
+    {{ form.username(placeholder="Usuário") }}
+    {{ form.password(placeholder="Senha (mín. 6)") }}
+    {{ form.submit() }}
+  </form>
+</div>
+{% endblock %}
