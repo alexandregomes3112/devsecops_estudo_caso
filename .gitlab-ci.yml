@@ -59,13 +59,26 @@ dependency-check:
     name: owasp/dependency-check:latest
     entrypoint: [""]
   script:
-    - mkdir -p reports
-    - /usr/share/dependency-check/bin/dependency-check.sh
-        --scan .
-        --format "HTML"
-        --format "JSON"
-        --project "task-manager"
-        --out reports/
+    - mkdir -p reports .dependency-check
+    - |
+      if [ -n "${NVD_API_KEY:-}" ]; then
+        NVD_API_KEY_ARG="--nvdApiKey $NVD_API_KEY"
+      else
+        NVD_API_KEY_ARG=""
+      fi
+    - |
+      if [ -d .dependency-check ] && [ "$(ls -A .dependency-check)" ]; then
+        DC_OPTS="--data .dependency-check --noupdate $NVD_API_KEY_ARG"
+      else
+        DC_OPTS="--data .dependency-check $NVD_API_KEY_ARG"
+      fi
+    - /usr/share/dependency-check/bin/dependency-check.sh \
+        --scan . \
+        --format "HTML" \
+        --format "JSON" \
+        --project "task-manager" \
+        --out reports/ \
+        $DC_OPTS \
         --failOnCVSS 8
   artifacts:
     paths:
