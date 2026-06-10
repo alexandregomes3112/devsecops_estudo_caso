@@ -11,6 +11,12 @@ stages:
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.pip-cache"
   DOCKER_IMAGE: "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"
+  # Mesmo nome de projeto usado pelo docker compose ao subir a stack
+  # localmente (pasta Task-Manager-using-Flask). Sem isso, o checkout do
+  # runner (/builds/root/task-manager) gera o projeto "task-manager", que
+  # não reconhece a rede "devsecops" nem os containers loki/promtail já em
+  # execução e tenta recriá-los, colidindo com os nomes fixos existentes.
+  COMPOSE_PROJECT_NAME: "task-manager-using-flask"
 
 cache:
   paths:
