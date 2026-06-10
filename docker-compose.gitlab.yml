@@ -1,0 +1,53 @@
+# Infraestrutura do GitLab local (GitLab CE + Runner) usada para hospedar
+# o repositorio e executar o pipeline CI/CD deste projeto.
+#
+# Uso: docker compose -f docker-compose.yml -f docker-compose.gitlab.yml up -d
+#
+# Mantido em arquivo separado para que os jobs de deploy do pipeline
+# (docker compose -f docker-compose.yml up -d --build app ...) nao subam
+# nem derrubem o GitLab/Runner.
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:latest
+    container_name: gitlab
+    restart: always
+    hostname: 'gitlab.local'
+    environment:
+      GITLAB_OMNIBUS_CONFIG: |
+        external_url 'http://localhost:8929'
+        gitlab_rails['gitlab_shell_ssh_port'] = 2224
+        # Reduz consumo de recursos (ambiente de estudo)
+        puma['worker_processes'] = 2
+        sidekiq['max_concurrency'] = 10
+        prometheus_monitoring['enable'] = false
+    ports:
+      - "8929:8929"      # Web UI
+      - "2224:22"        # SSH para git
+    volumes:
+      - gitlab-config:/etc/gitlab
+      - gitlab-logs:/var/log/gitlab
+      - gitlab-data:/var/opt/gitlab
+    shm_size: '256m'
+    networks:
+      - devsecops
+
+  gitlab-runner:
+    image: gitlab/gitlab-runner:latest
+    container_name: gitlab-runner
+    restart: always
+    network_mode: host
+    volumes:
+      - gitlab-runner-config:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock   # permite rodar jobs em Docker
+    depends_on:
+      - gitlab
+
+volumes:
+  gitlab-config:
+  gitlab-logs:
+  gitlab-data:
+  gitlab-runner-config:
+
+networks:
+  devsecops:
+    external: true

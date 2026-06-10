@@ -22,4 +22,7 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
     CMD curl -f http://localhost:8080/health || exit 1
 
-CMD ["gunicorn", "--bind", "0.0.0.0:8080", "--workers", "2", "run:app"]
+# --preload: cria a app (e roda db.create_all()) uma única vez no
+# processo master antes do fork dos workers, evitando condição de
+# corrida no SQLite ao criar as tabelas.
+CMD ["gunicorn", "--config", "gunicorn.conf.py", "--preload", "--bind", "0.0.0.0:8080", "--workers", "2", "run:app"]

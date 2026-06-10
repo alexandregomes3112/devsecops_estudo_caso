@@ -1,12 +1,15 @@
 #!/bin/sh
 # Token e Registro
-registration_token="glrt-jBdixkoaxsJebZtqSZ6iVW86MQpwOjEKdDozCnU6MQ8.01.171jdetlu"
+# Defina REGISTRATION_TOKEN no ambiente antes de executar este script,
+# ex: REGISTRATION_TOKEN=glrt-xxxx ./gitlab-runner.sh
+# (obtenha o token em Admin Area > CI/CD > Runners no GitLab local)
+: "${REGISTRATION_TOKEN:?defina a variavel de ambiente REGISTRATION_TOKEN}"
 url="http://localhost:8929"
 
 docker exec -it gitlab-runner gitlab-runner register \
   --non-interactive \
   --url ${url} \
-  --token ${registration_token}  \
+  --token ${REGISTRATION_TOKEN}  \
   --executor "docker" \
   --docker-image "docker:24.0" \
   --docker-privileged \
