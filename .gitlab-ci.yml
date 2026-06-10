@@ -1,11 +1,11 @@
 stages:
-  - build
-  - test
-  - sast
-  - dependency-check
-  - dast
-  - deploy-stage
-  - deploy-prod
+  - t1_build
+  - t2_test
+  - t3_sast
+  - t4_trivy
+  - t5_dast
+  - t6_deploy-stage
+  - t7_deploy-prod
 
 variables:
   PIP_CACHE_DIR: "$CI_PROJECT_DIR/.pip-cache"
@@ -20,7 +20,7 @@ cache:
 
 # -------- BUILD --------
 t1_build:
-  stage: build
+  stage: t1_build
   image: python:3.12-slim
   script:
     - pip install --cache-dir .pip-cache -r requirements.txt
@@ -28,7 +28,7 @@ t1_build:
 
 # -------- TESTES (unit/integração/funcionais) --------
 t2_test:
-  stage: test
+  stage: t2_test
   image: python:3.12-slim
   script:
     - mkdir -p reports
@@ -41,7 +41,7 @@ t2_test:
 
 # -------- SAST: Bandit --------
 t3_sast-bandit:
-  stage: sast
+  stage: t3_sast
   image: python:3.12-slim
   script:
     - mkdir -p reports
@@ -55,8 +55,8 @@ t3_sast-bandit:
   allow_failure: true
 
 # -------- Análise de Dependências: Trivy --------
-t4_dependency-check_trivy:
-  stage: dependency-check
+t4_trivy:
+  stage: t4_trivy
   image:
     name: aquasec/trivy:latest
     entrypoint: [""]
@@ -106,8 +106,8 @@ t4_dependency-check_trivy:
   allow_failure: true
 
 # -------- DAST: OWASP ZAP --------
-t5_dast-zap:
-  stage: dast
+dast-zap:
+  stage: t5_dast
   image: zaproxy/zap-stable:2.15.0
   script:
     - mkdir -p reports
@@ -123,7 +123,7 @@ t5_dast-zap:
   allow_failure: true
 
 # -------- Review (ambiente temporário p/ merge request) --------
-t6_review:
+review:
   stage: deploy-stage
   script:
     - echo "Criando ambiente de review para MR $CI_MERGE_REQUEST_IID"
@@ -134,7 +134,7 @@ t6_review:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
 stop_review:
-  stage: deploy-stage
+  stage: t6_deploy-stage
   script:
     - echo "Removendo ambiente de review"
   environment:
@@ -146,7 +146,7 @@ stop_review:
 
 # -------- Deploy em STAGE --------
 deploy-stage:
-  stage: deploy-stage
+  stage: t6_deploy-stage
   script:
     - echo "Deploy no ambiente de STAGE..."
     - docker compose -f docker-compose.yml up -d --build
@@ -156,8 +156,8 @@ deploy-stage:
     - if: '$CI_COMMIT_BRANCH == "stage"'
 
 # -------- Deploy em PRODUÇÃO (manual) --------
-t8_deploy-prod:
-  stage: deploy-prod
+deploy-prod:
+  stage: t7_deploy-prod
   script:
     - echo "Deploy em PRODUÇÃO..."
     - docker compose -f docker-compose.yml up -d --build
