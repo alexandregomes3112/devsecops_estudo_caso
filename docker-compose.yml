@@ -113,11 +113,10 @@ services:
     image: gitlab/gitlab-runner:latest
     container_name: gitlab-runner
     restart: always
+    network_mode: host
     volumes:
       - gitlab-runner-config:/etc/gitlab-runner
       - /var/run/docker.sock:/var/run/docker.sock   # permite rodar jobs em Docker
-    networks:
-      - devsecops
     depends_on:
       - gitlab
 
