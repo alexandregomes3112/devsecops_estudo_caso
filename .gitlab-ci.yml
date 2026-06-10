@@ -60,6 +60,10 @@ dependency-check:
     entrypoint: [""]
   script:
     - mkdir -p reports .dependency-check
+    - test -d reports
+    - pwd
+    - ls -la
+    - ls -la reports
     - |
       if [ -n "${NVD_API_KEY:-}" ]; then
         NVD_API_KEY_ARG="--nvdApiKey $NVD_API_KEY"
@@ -72,12 +76,13 @@ dependency-check:
       else
         DC_OPTS="--data .dependency-check $NVD_API_KEY_ARG"
       fi
-    - /usr/share/dependency-check/bin/dependency-check.sh \
+    - |
+      /usr/share/dependency-check/bin/dependency-check.sh \
         --scan . \
         --format "HTML" \
         --format "JSON" \
         --project "task-manager" \
-        --out reports/ \
+        --out reports \
         $DC_OPTS \
         --failOnCVSS 8
   artifacts:
