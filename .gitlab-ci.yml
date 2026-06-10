@@ -41,7 +41,6 @@ sast-bandit:
   stage: sast
   image: python:3.12-slim
   script:
-    - mkdir -p reports
     - pip install bandit
     - bandit -r app -f json -o reports/bandit-report.json || true
     - bandit -r app
@@ -56,27 +55,14 @@ dependency-check:
   stage: dependency-check
   image:
     name: owasp/dependency-check:latest
-    pull_policy: if-not-present
     entrypoint: [""]
   script:
-    - mkdir -p reports .dependency-check
-    - |
-      if [ -n "${NVD_API_KEY:-}" ]; then
-        export NVD_API_KEY_ARG="--nvdApiKey $NVD_API_KEY"
-      fi
-    - |
-      if [ -d .dependency-check ] && [ "$(ls -A .dependency-check)" ]; then
-        export DC_OPTS="--data .dependency-check --noupdate $NVD_API_KEY_ARG"
-      else
-        export DC_OPTS="--data .dependency-check $NVD_API_KEY_ARG"
-      fi
-    - /usr/share/dependency-check/bin/dependency-check.sh \
-        --scan . \
-        --format "HTML" \
-        --format "JSON" \
-        --project "task-manager" \
-        --out reports/ \
-        $DC_OPTS \
+    - /usr/share/dependency-check/bin/dependency-check.sh
+        --scan .
+        --format "HTML"
+        --format "JSON"
+        --project "task-manager"
+        --out reports/
         --failOnCVSS 8
   artifacts:
     paths:
@@ -89,8 +75,6 @@ dast-zap:
   stage: dast
   image: zaproxy/zap-stable:2.15.0
   script:
-    - mkdir -p reports
-    - mkdir -p /zap/wrk
     - apt-get update && apt-get install -y python3 python3-pip
     - pip3 install -r requirements.txt
     - python3 run.py &
