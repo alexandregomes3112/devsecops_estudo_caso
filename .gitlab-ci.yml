@@ -19,7 +19,7 @@ cache:
     - .trivy-cache/
 
 # -------- BUILD --------
-build:
+t1_build:
   stage: build
   image: python:3.12-slim
   script:
@@ -27,7 +27,7 @@ build:
     - python -c "import app; print('Build OK')"
 
 # -------- TESTES (unit/integração/funcionais) --------
-test:
+t2_test:
   stage: test
   image: python:3.12-slim
   script:
@@ -40,7 +40,7 @@ test:
       junit: reports/report.xml
 
 # -------- SAST: Bandit --------
-sast-bandit:
+t3_sast-bandit:
   stage: sast
   image: python:3.12-slim
   script:
@@ -55,7 +55,7 @@ sast-bandit:
   allow_failure: true
 
 # -------- Análise de Dependências: Trivy --------
-dependency-check:
+t4_dependency-check_trivy:
   stage: dependency-check
   image:
     name: aquasec/trivy:latest
@@ -106,7 +106,7 @@ dependency-check:
   allow_failure: true
 
 # -------- DAST: OWASP ZAP --------
-dast-zap:
+t5_dast-zap:
   stage: dast
   image: zaproxy/zap-stable:2.15.0
   script:
@@ -123,7 +123,7 @@ dast-zap:
   allow_failure: true
 
 # -------- Review (ambiente temporário p/ merge request) --------
-review:
+t6_review:
   stage: deploy-stage
   script:
     - echo "Criando ambiente de review para MR $CI_MERGE_REQUEST_IID"
@@ -156,7 +156,7 @@ deploy-stage:
     - if: '$CI_COMMIT_BRANCH == "stage"'
 
 # -------- Deploy em PRODUÇÃO (manual) --------
-deploy-prod:
+t8_deploy-prod:
   stage: deploy-prod
   script:
     - echo "Deploy em PRODUÇÃO..."
