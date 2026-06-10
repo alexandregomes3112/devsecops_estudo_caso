@@ -40,12 +40,13 @@ sast-bandit:
   stage: sast
   image: python:3.12-slim
   script:
+    - mkdir -p reports
     - pip install bandit
-    - bandit -r app -f json -o bandit-report.json || true
+    - bandit -r app -f json -o reports/bandit-report.json || true
     - bandit -r app
   artifacts:
     paths:
-      - bandit-report.json
+      - reports/
     when: always
   allow_failure: true
 
@@ -75,15 +76,16 @@ dast-zap:
   stage: dast
   image: zaproxy/zap-stable:2.15.0
   script:
+    - mkdir -p reports
     - mkdir -p /zap/wrk
     - apt-get update && apt-get install -y python3 python3-pip
     - pip3 install -r requirements.txt
     - python3 run.py &
     - sleep 5
-    - zap-baseline.py -t http://127.0.0.1:8080 -r zap-report.html -I || true
+    - zap-baseline.py -t http://127.0.0.1:8080 -r reports/zap-report.html -I || true
   artifacts:
     paths:
-      - zap-report.html
+      - reports/
     when: always
   allow_failure: true
 
