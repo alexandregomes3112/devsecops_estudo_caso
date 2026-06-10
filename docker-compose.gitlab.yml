@@ -50,4 +50,5 @@ volumes:
 
 networks:
   devsecops:
-    external: true
+    name: devsecops
+    driver: bridge
