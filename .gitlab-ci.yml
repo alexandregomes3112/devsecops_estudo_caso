@@ -60,7 +60,6 @@ dependency-check:
     entrypoint: [""]
   script:
     - mkdir -p reports .dependency-check
-    - chmod -R 777 reports .dependency-check
     - |
       if [ -n "${NVD_API_KEY:-}" ]; then
         echo "Using NVD_API_KEY for initial vulnerability data updates."
