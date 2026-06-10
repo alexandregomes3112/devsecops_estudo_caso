@@ -56,6 +56,7 @@ dependency-check:
   stage: dependency-check
   image:
     name: owasp/dependency-check:latest
+    pull_policy: if-not-present
     entrypoint: [""]
   script:
     - mkdir -p reports .dependency-check
