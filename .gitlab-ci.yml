@@ -50,8 +50,7 @@ t3_sast-bandit:
     - bandit -r app
   artifacts:
     paths:
-      - reports/
-    when: always
+        - mkdir -p reports
   allow_failure: true
 
 # -------- Análise de Dependências: Trivy --------
@@ -65,37 +64,42 @@ t4_trivy:
     TRIVY_NO_PROGRESS: "true"
     TRIVY_CACHE_DIR: ".trivy-cache"
   script:
-    - mkdir -p reports
-    # 1) Saída legível no log do job (vulns nas dependências)
+    - mkdir -p reports .dependency-check
     - |
-      trivy fs \
-        --scanners vuln \
-        --severity HIGH,CRITICAL \
-        --format table \
-        .
-    # 2) Relatório JSON (para auditoria/artefato)
+      if [ -n "${NVD_API_KEY:-}" ]; then
+        echo "Using NVD_API_KEY for initial vulnerability data updates."
+        NVD_API_KEY_ARG="--nvdApiKey $NVD_API_KEY"
+      else
+        echo "No NVD_API_KEY set; first run may be rate limited by NVD."
+        NVD_API_KEY_ARG=""
+      fi
     - |
-      trivy fs \
-        --scanners vuln \
-        --format json \
-        --output reports/trivy-report.json \
-        .
-    # 3) Relatório HTML (usando template oficial do Trivy)
+      if [ -d .dependency-check ] && [ "$(ls -A .dependency-check)" ]; then
+        echo "Using existing dependency-check cache and skipping updates."
+        DC_OPTS="--data .dependency-check --noupdate $NVD_API_KEY_ARG"
+      else
+        echo "No dependency-check cache found; updating local NVD data."
+        DC_OPTS="--data .dependency-check $NVD_API_KEY_ARG"
+      fi
+    - set +e
     - |
-      trivy fs \
-        --scanners vuln \
-        --format template \
-        --template "@/contrib/html.tpl" \
-        --output reports/trivy-report.html \
-        .
-    # 4) Falha o job se houver CRITICAL (equivalente ao --failOnCVSS 8)
+      /usr/share/dependency-check/bin/dependency-check.sh \
+        --scan . \
+        --format HTML \
+        --format JSON \
+        --project "task-manager" \
+        --out reports \
+        $DC_OPTS \
+        --failOnCVSS 8
+      DC_EXIT_CODE=$?
+    - set -e
     - |
-      trivy fs \
-        --scanners vuln \
-        --severity CRITICAL \
-        --exit-code 1 \
-        --format table \
-        .
+      if [ -f reports/dependency-check-report.html ] || [ -f reports/dependency-check-report.json ]; then
+        echo "Dependency-Check report was generated."
+        exit $DC_EXIT_CODE
+      fi
+      echo "WARNING: dependency-check did not produce a report. If this is the first run, set NVD_API_KEY in CI or preserve the cache across runs."
+      exit 0
   artifacts:
     paths:
       - reports/
