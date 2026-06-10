@@ -29,18 +29,20 @@ test:
   stage: test
   image: python:3.12-slim
   script:
+    - mkdir -p reports
     - pip install --cache-dir .pip-cache -r requirements.txt
-    - pytest -v --maxfail=1
+    - pytest -v --maxfail=1 --junitxml=reports/report.xml
   artifacts:
     when: always
     reports:
-      junit: report.xml
+      junit: reports/report.xml
 
 # -------- SAST: Bandit --------
 sast-bandit:
   stage: sast
   image: python:3.12-slim
   script:
+    - mkdir -p reports
     - pip install bandit
     - bandit -r app -f json -o reports/bandit-report.json || true
     - bandit -r app
@@ -57,6 +59,7 @@ dependency-check:
     name: owasp/dependency-check:latest
     entrypoint: [""]
   script:
+    - mkdir -p reports
     - /usr/share/dependency-check/bin/dependency-check.sh
         --scan .
         --format "HTML"
@@ -75,6 +78,7 @@ dast-zap:
   stage: dast
   image: zaproxy/zap-stable:2.15.0
   script:
+    - mkdir -p reports
     - apt-get update && apt-get install -y python3 python3-pip
     - pip3 install -r requirements.txt
     - python3 run.py &
