@@ -5,6 +5,7 @@ stages:
   - dependency-check
   - dast
   - deploy-stage
+  - dast-stage
   - deploy-prod
 
 variables:
@@ -121,11 +122,24 @@ dast-zap:
 # -------- Review (ambiente temporário p/ merge request) --------
 review:
   stage: deploy-stage
+  variables:
+    REVIEW_PORT: "8081"
   script:
     - echo "Criando ambiente de review para MR $CI_MERGE_REQUEST_IID"
+    - docker rm -f review-$CI_MERGE_REQUEST_IID || true
+    - docker build -t review-$CI_MERGE_REQUEST_IID:$CI_COMMIT_SHORT_SHA .
+    - |
+      docker run -d --name review-$CI_MERGE_REQUEST_IID \
+        -p ${REVIEW_PORT}:8080 \
+        -e SECRET_KEY=review-secret \
+        -e DATABASE_URL=sqlite:////tmp/review.db \
+        review-$CI_MERGE_REQUEST_IID:$CI_COMMIT_SHORT_SHA
+    - echo "Ambiente de review disponível em http://127.0.0.1:${REVIEW_PORT}"
   environment:
     name: review/$CI_COMMIT_REF_SLUG
+    url: http://127.0.0.1:8081
     on_stop: stop_review
+    auto_stop_in: 1 day
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
@@ -133,6 +147,7 @@ stop_review:
   stage: deploy-stage
   script:
     - echo "Removendo ambiente de review"
+    - docker rm -f review-$CI_MERGE_REQUEST_IID || true
   environment:
     name: review/$CI_COMMIT_REF_SLUG
     action: stop
@@ -145,9 +160,25 @@ deploy-stage:
   stage: deploy-stage
   script:
     - echo "Deploy no ambiente de STAGE..."
-    - docker compose -f docker-compose.yml up -d --build
+    - docker compose -f docker-compose.yml up -d --build app
   environment:
     name: staging
+    url: http://127.0.0.1:8080
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "stage"'
+
+# -------- DAST: OWASP ZAP contra o ambiente de STAGE --------
+dast-stage:
+  stage: dast-stage
+  image: zaproxy/zap-stable:2.15.0
+  script:
+    - mkdir -p reports
+    - zap-baseline.py -t http://127.0.0.1:8080 -r reports/zap-stage-report.html -I || true
+  artifacts:
+    paths:
+      - reports/
+    when: always
+  allow_failure: true
   rules:
     - if: '$CI_COMMIT_BRANCH == "stage"'
 
@@ -156,9 +187,10 @@ deploy-prod:
   stage: deploy-prod
   script:
     - echo "Deploy em PRODUÇÃO..."
-    - docker compose -f docker-compose.yml up -d --build
+    - docker compose -f docker-compose.yml up -d --build app loki promtail prometheus grafana
   environment:
     name: production
+    url: http://127.0.0.1:8080
   rules:
     - if: '$CI_COMMIT_BRANCH == "production"'
       when: manual
