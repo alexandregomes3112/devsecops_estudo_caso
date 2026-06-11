@@ -2,7 +2,9 @@
 
 **Sistema de Gerenciamento de Tarefas Pessoais**
 Especialização DevSecOps — Hackers do Bem
-**Autor:** Alexandre Gomes · **Data:** 10/06/2026
+
+**Autor:** Alexandre Gomes
+**Data:** 10/06/2026
 
 ---
 
@@ -59,8 +61,11 @@ senhas, logging estruturado (stdout + syslog) e headers de segurança. A
 aplicação roda em container Docker com usuário não-root, Gunicorn e
 healthcheck (`/health`).
 
-> **Print 1** — Tela de login (`/login`)
-> **Print 2** — Tela de lista de tarefas (`/tasks`), com itens criados e concluídos
+![Tela de login](prints/1_login.png)
+*Print 1 — Tela de login (`/login`)*
+
+![Tela de lista de tarefas](prints/2_Tarefas.png)
+*Print 2 — Tela de lista de tarefas (`/tasks`), com itens criados e concluídos*
 
 ## 4. Etapas 3 e 4 — Pipeline CI/CD, SAST e Análise de Dependências
 
@@ -74,9 +79,14 @@ e tags semânticas (`vX.Y.Z`) para releases.
 - **OWASP Dependency-Check (SCA)**: identifica bibliotecas com
   vulnerabilidades conhecidas (base NVD).
 
-> **Print 3** — Pipeline completo no GitLab (*CI/CD → Pipelines*), todos os estágios concluídos
-> **Print 4** — Resultado do job `sast-bandit`
-> **Print 5** — Resultado do job `dependency-check`
+![Pipeline completo no GitLab](prints/3_Pipeline.png)
+*Print 3 — Pipeline completo no GitLab (CI/CD → Pipelines), todos os estágios concluídos*
+
+![Resultado do job sast-bandit](prints/4_sast_bandit.png)
+*Print 4 — Resultado do job `sast-bandit`*
+
+![Resultado do job dependency-check](prints/5_dependency_check.png)
+*Print 5 — Resultado do job `dependency-check`*
 
 ## 5. Etapa 5 — DAST com OWASP ZAP
 
@@ -86,7 +96,8 @@ segurança e cookies sem as flags `Secure`/`HttpOnly`. As correções (CSP,
 `X-Content-Type-Options`, cookies seguros) foram aplicadas e a varredura
 repetida até a aplicação não apresentar falhas críticas (`FAIL-NEW: 0`).
 
-> **Print 6** — Relatório ZAP (resumo PASS/WARN/FAIL) — job `dast-zap`
+![Relatório ZAP](prints/6_zap.png)
+*Print 6 — Relatório ZAP (resumo PASS/WARN/FAIL) — job `dast-zap`*
 
 ## 6. Etapas 6 e 7 — Entrega Contínua e Monitoramento
 
