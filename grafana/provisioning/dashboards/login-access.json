@@ -1,0 +1,181 @@
+{
+  "uid": "login-access",
+  "title": "Acessos de Login - Task Manager",
+  "tags": ["security", "loki", "task-manager"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Login: Sucesso vs Falha",
+      "datasource": { "type": "loki", "uid": "loki_uid" },
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 40,
+            "stacking": { "mode": "normal" }
+          },
+          "unit": "short"
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Sucesso" },
+            "properties": [
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "green" } }
+            ]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Falha" },
+            "properties": [
+              { "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom" },
+        "tooltip": { "mode": "multi" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki_uid" },
+          "queryType": "range",
+          "expr": "sum(count_over_time({container=\"task-manager\"} |= \"AUTH_LOGIN_SUCCESS\" [$__interval]))",
+          "legendFormat": "Sucesso"
+        },
+        {
+          "refId": "B",
+          "datasource": { "type": "loki", "uid": "loki_uid" },
+          "queryType": "range",
+          "expr": "sum(count_over_time({container=\"task-manager\"} |= \"AUTH_LOGIN_FAILURE\" [$__interval]))",
+          "legendFormat": "Falha"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Falhas de Login (últimos 5 min)",
+      "datasource": { "type": "loki", "uid": "loki_uid" },
+      "gridPos": { "x": 0, "y": 8, "w": 6, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 6 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki_uid" },
+          "queryType": "instant",
+          "expr": "sum(count_over_time({container=\"task-manager\"} |= \"AUTH_LOGIN_FAILURE\" [5m]))"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Logins com Sucesso (últimos 5 min)",
+      "datasource": { "type": "loki", "uid": "loki_uid" },
+      "gridPos": { "x": 6, "y": 8, "w": 6, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": { "mode": "fixed", "fixedColor": "green" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki_uid" },
+          "queryType": "instant",
+          "expr": "sum(count_over_time({container=\"task-manager\"} |= \"AUTH_LOGIN_SUCCESS\" [5m]))"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "bargauge",
+      "title": "Top IPs - Falhas de Login (intervalo selecionado)",
+      "datasource": { "type": "loki", "uid": "loki_uid" },
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "displayName": "${__field.labels.ip}",
+          "color": { "mode": "fixed", "fixedColor": "orange" }
+        },
+        "overrides": []
+      },
+      "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki_uid" },
+          "queryType": "instant",
+          "expr": "topk(5, sum by (ip) (count_over_time({container=\"task-manager\"} |= \"AUTH_LOGIN_FAILURE\" | regexp \"ip=(?P<ip>\\\\S+)\" [$__range])))"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "logs",
+      "title": "Eventos de Login (bruto)",
+      "datasource": { "type": "loki", "uid": "loki_uid" },
+      "gridPos": { "x": 0, "y": 16, "w": 24, "h": 10 },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": { "type": "loki", "uid": "loki_uid" },
+          "queryType": "range",
+          "expr": "{container=\"task-manager\"} |~ \"AUTH_LOGIN_(SUCCESS|FAILURE)\""
+        }
+      ]
+    }
+  ]
+}
