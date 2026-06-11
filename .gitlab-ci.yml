@@ -171,7 +171,13 @@ deploy-stage:
   stage: deploy-stage
   script:
     - echo "Deploy no ambiente de STAGE..."
-    - docker compose -f docker-compose.yml up -d --build app
+    # --no-deps: atualiza somente o container da app. loki/promtail/
+    # prometheus/grafana sao infraestrutura compartilhada, ja em execucao
+    # (subida via docker-compose.yml + docker-compose.gitlab.yml direto no
+    # host); recria-los aqui quebraria os bind mounts de config (o caminho
+    # de checkout do runner, /builds/..., nao existe no host do Docker
+    # Desktop/DooD).
+    - docker compose -f docker-compose.yml up -d --build --no-deps app
   environment:
     name: staging
     url: http://127.0.0.1:8080
@@ -198,7 +204,8 @@ deploy-prod:
   stage: deploy-prod
   script:
     - echo "Deploy em PRODUÇÃO..."
-    - docker compose -f docker-compose.yml up -d --build app loki promtail prometheus grafana
+    # --no-deps: ver comentário em deploy-stage.
+    - docker compose -f docker-compose.yml up -d --build --no-deps app
   environment:
     name: production
     url: http://127.0.0.1:8080
