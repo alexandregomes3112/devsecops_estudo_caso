@@ -168,24 +168,25 @@ seção [Executando a aplicação](#-executando-a-aplicação).
 ```text
 .
 ├── app/
-│   ├── __init__.py            # App factory: config, headers de segurança, logging
-│   ├── auth.py                 # Login / Registro / Logout (logs AUTH_*)
-│   ├── routes.py                # CRUD de tarefas (logs TASK_*)
-│   ├── models.py                 # Modelos SQLAlchemy (User, Task)
-│   ├── logging_config.py          # Handlers de log (stdout + syslog)
-│   └── templates/                  # Templates Jinja2 (login, tarefas, erros)
-├── tests/                       # Testes automatizados (pytest)
+│   ├── __init__.py           # App factory: config, headers de segurança, logging
+│   ├── auth.py               # Login / Registro / Logout (logs AUTH_*)
+│   ├── routes.py             # CRUD de tarefas (logs TASK_*)
+│   ├── models.py             # Modelos SQLAlchemy (User, Task)
+│   ├── logging_config.py     # Handlers de log (stdout + syslog)
+│   └── templates/            # Templates Jinja2 (login, tarefas, erros)
+├── tests/                    # Testes automatizados (pytest)
 ├── grafana/provisioning/
-│   ├── datasources/loki.yml      # Datasource Loki
-│   ├── dashboards/                # Dashboard "Acessos de Login" + provider
-│   └── alerting/                   # Regra de alerta de força bruta + contact point
-├── Dockerfile                   # Imagem da aplicação (gunicorn, non-root)
-├── gunicorn.conf.py              # Mascara o header "Server"
-├── docker-compose.yml            # app + Loki + Promtail + Prometheus + Grafana (+ ZAP)
-├── docker-compose.gitlab.yml      # GitLab CE + GitLab Runner (CI/CD local)
-├── gitlab-runner.sh                # Registra o Runner no GitLab local
+│   ├── datasources/loki.yml  # Datasource Loki
+│   ├── dashboards/           # Dashboard "Acessos de Login" + provider
+│   └── alerting/             # Regra de alerta de força bruta + contact point
+├── Dockerfile                # Imagem da aplicação (gunicorn, non-root)
+├── gunicorn.conf.py          # Mascara o header "Server"
+├── docker-compose.yml        # app + Loki + Promtail + Prometheus + Grafana (+ ZAP)
+├── docker-compose.gitlab.yml # GitLab CE + GitLab Runner (CI/CD local)
+├── gitlab-runner.sh          # Registra o Runner no GitLab local
+├── simulate-login-activity.sh # Gera logins de sucesso/falha p/ Grafana
 ├── loki-config.yml / promtail-config.yml / prometheus.yml
-├── .gitlab-ci.yml                 # Pipeline de CI/CD
+├── .gitlab-ci.yml            # Pipeline de CI/CD
 └── requirements.txt
 ```
 
@@ -406,21 +407,22 @@ nesse arquivo (ou edite o contact point pela própria UI do Grafana em
 
 > ⚠️ A aplicação usa proteção **CSRF** (Flask-WTF) — um `POST /login` sem
 > token CSRF válido **não** chega a registrar `AUTH_LOGIN_FAILURE`. O
-> script abaixo obtém um token e um cookie de sessão válidos antes de
-> disparar as tentativas.
+> script `simulate-login-activity.sh` obtém um token e um cookie de sessão
+> válidos antes de disparar as tentativas.
+
+Use o script `simulate-login-activity.sh` (na raiz do projeto) para gerar,
+de uma só vez, tentativas de login com falha (acima do limiar do alerta) e
+com sucesso, populando todos os painéis do dashboard:
 
 ```bash
-# 1. Obtém cookie de sessão e token CSRF
-curl -s -c /tmp/cookies.txt http://localhost:8080/login -o /tmp/login.html
-CSRF=$(grep -oP 'name="csrf_token" type="hidden" value="\K[^"]+' /tmp/login.html)
-
-# 2. Dispara 6 tentativas de login inválidas em menos de 5 minutos
-for i in $(seq 1 6); do
-  curl -s -b /tmp/cookies.txt -c /tmp/cookies.txt \
-    -d "csrf_token=$CSRF&username=admin&password=wrong$i&submit=Entrar" \
-    http://localhost:8080/login -o /dev/null
-done
+./simulate-login-activity.sh
 ```
+
+Por padrão, ele cria/usa o usuário `bruteforce_test`, envia **8** logins
+inválidos e **3** logins válidos. Os parâmetros podem ser ajustados via
+variáveis de ambiente — veja os comentários no início do script
+(`TARGET_URL`, `TEST_USER`, `TEST_PASS`, `FAIL_ATTEMPTS`,
+`SUCCESS_ATTEMPTS`).
 
 Em seguida:
 
