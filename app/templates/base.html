@@ -8,8 +8,10 @@
     body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; background:#f5f6fa; }
     .card { background:#fff; padding:1.2rem; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.08); margin-bottom:1rem; }
     input, textarea { width:100%; padding:.5rem; margin:.3rem 0; border:1px solid #ccc; border-radius:6px; box-sizing:border-box; }
-    button { padding:.5rem 1rem; border:0; border-radius:6px; background:#4361ee; color:#fff; cursor:pointer; }
+    button, input[type="submit"] { padding:.5rem 1rem; border:0; border-radius:6px; background:#4361ee; color:#fff; cursor:pointer; transition: background-color .15s ease-in-out; }
+    button:hover, input[type="submit"]:hover { background:#3247c5; }
     button.danger { background:#e63946; }
+    button.danger:hover { background:#c5202d; }
     .flash { padding:.6rem 1rem; border-radius:6px; margin:.4rem 0; }
     .flash.danger { background:#ffe0e0; color:#a00; }
     .flash.success { background:#e0ffe6; color:#0a0; }
