@@ -121,13 +121,22 @@ dast-zap:
   stage: dast
   image: zaproxy/zap-stable:2.15.0
   dependencies: []
+  variables:
+    # /data nao existe/nao e gravavel pelo usuario "zap" (non-root) da imagem
+    # zaproxy/zap-stable; usa um caminho gravavel so para esta execucao.
+    DATABASE_URL: "sqlite:////tmp/zap.db"
   script:
-    - mkdir -p reports
-    - apt-get update && apt-get install -y python3 python3-pip
+    # python3/pip3/zap-baseline.py ja vem na imagem zaproxy/zap-stable; o
+    # "apt-get update" falhava com Permission denied (usuario "zap" nao e
+    # root), abortando o script antes do zap-baseline.py rodar.
+    - mkdir -p reports /zap/wrk
     - pip3 install -r requirements.txt
     - python3 run.py &
     - sleep 5
-    - zap-baseline.py -t http://127.0.0.1:8080 -r reports/zap-report.html -I || true
+    - zap-baseline.py -t http://127.0.0.1:8080 -r zap-report.html -I || true
+    # com a Automation Framework, o zap-baseline.py sempre grava o relatorio
+    # em /zap/wrk/<nome>, nao no diretorio de trabalho atual.
+    - cp /zap/wrk/zap-report.html reports/ 2>/dev/null || true
   artifacts:
     paths:
       - reports/
@@ -197,8 +206,10 @@ dast-stage:
   image: zaproxy/zap-stable:2.15.0
   dependencies: []
   script:
-    - mkdir -p reports
-    - zap-baseline.py -t http://127.0.0.1:8080 -r reports/zap-stage-report.html -I || true
+    # ver comentario em dast-zap sobre /zap/wrk e a Automation Framework.
+    - mkdir -p reports /zap/wrk
+    - zap-baseline.py -t http://127.0.0.1:8080 -r zap-stage-report.html -I || true
+    - cp /zap/wrk/zap-stage-report.html reports/ 2>/dev/null || true
   artifacts:
     paths:
       - reports/
