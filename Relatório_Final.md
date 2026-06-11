@@ -111,8 +111,11 @@ repetida até a aplicação não apresentar falhas críticas (`FAIL-NEW: 0`).
 - **Alerta de força bruta**: regra provisionada no Grafana — dispara quando
   há mais de 5 falhas de login em 5 minutos, com notificação via webhook.
 
-> **Print 7** — Dashboard "Acessos de Login - Task Manager" (Grafana, pasta *Security*)
-> **Print 8** — Alerta de força bruta em estado *Firing* (*Alerting → Alert rules*)
+![Dashboard Acessos de Login](prints/7_grafana.png)
+*Print 7 — Dashboard "Acessos de Login - Task Manager" (Grafana, pasta Security)*
+
+![Alerta de força bruta firing](prints/8_alert.png)
+*Print 8 — Alerta de força bruta em estado Firing (Alerting → Alert rules)*
 
 ## 7. Ferramentas Utilizadas
 
