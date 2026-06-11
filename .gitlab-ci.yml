@@ -35,6 +35,7 @@ build:
 test:
   stage: test
   image: python:3.12-slim
+  dependencies: []
   script:
     - mkdir -p reports
     - pip install --cache-dir .pip-cache -r requirements.txt
@@ -50,6 +51,7 @@ test:
 sast-bandit:
   stage: sast
   image: python:3.12-slim
+  dependencies: []
   script:
     - mkdir -p reports
     - pip install bandit
@@ -70,6 +72,7 @@ dependency-check:
   image:
     name: owasp/dependency-check:latest
     entrypoint: [""]
+  dependencies: []
   script:
     - mkdir -p reports .dependency-check
     - |
@@ -117,6 +120,7 @@ dependency-check:
 dast-zap:
   stage: dast
   image: zaproxy/zap-stable:2.15.0
+  dependencies: []
   script:
     - mkdir -p reports
     - apt-get update && apt-get install -y python3 python3-pip
@@ -133,6 +137,7 @@ dast-zap:
 # -------- Review (ambiente temporário p/ merge request) --------
 review:
   stage: deploy-stage
+  dependencies: []
   variables:
     REVIEW_PORT: "8081"
   script:
@@ -156,6 +161,7 @@ review:
 
 stop_review:
   stage: deploy-stage
+  dependencies: []
   script:
     - echo "Removendo ambiente de review"
     - docker rm -f review-$CI_MERGE_REQUEST_IID || true
@@ -169,6 +175,7 @@ stop_review:
 # -------- Deploy em STAGE --------
 deploy-stage:
   stage: deploy-stage
+  dependencies: []
   script:
     - echo "Deploy no ambiente de STAGE..."
     # --no-deps: atualiza somente o container da app. loki/promtail/
@@ -188,6 +195,7 @@ deploy-stage:
 dast-stage:
   stage: dast-stage
   image: zaproxy/zap-stable:2.15.0
+  dependencies: []
   script:
     - mkdir -p reports
     - zap-baseline.py -t http://127.0.0.1:8080 -r reports/zap-stage-report.html -I || true
@@ -202,6 +210,7 @@ dast-stage:
 # -------- Deploy em PRODUÇÃO (manual) --------
 deploy-prod:
   stage: deploy-prod
+  dependencies: []
   script:
     - echo "Deploy em PRODUÇÃO..."
     # --no-deps: ver comentário em deploy-stage.
